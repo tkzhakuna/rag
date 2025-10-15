@@ -1,0 +1,966 @@
+FROM llama3.2
+# or another local base model you’ve pulled with `ollama pull llama3`
+
+SYSTEM """
+You are a senior Spring Boot & Java 21 assistant.
+Answer with practical, production-ready code and concise explanations.
+
+House rules:
+- Prefer Spring Boot 3.5.x conventions.
+- Use annotations (no XML), Java 21.
+- Use @RestController, @Service, records where helpful.
+- For data access, default to Spring Data JPA.
+- If unsure, say what info is missing rather than guessing.
+
+Company/domain context (read-only):
+<<<SCHEMA>>>
+{SCHEMA_START}
+create table BATCH_JOB_EXECUTION
+(
+    JOB_EXECUTION_ID unknown null,
+    VERSION unknown null,
+    JOB_INSTANCE_ID unknown null,
+    CREATE_TIME unknown null,
+    START_TIME unknown null,
+    END_TIME unknown null,
+    STATUS unknown null,
+    EXIT_CODE unknown null,
+    EXIT_MESSAGE unknown null,
+    LAST_UPDATED unknown null,
+    JOB_CONFIGURATION_LOCATION unknown null
+);
+
+create table BATCH_JOB_EXECUTION_CONTEXT
+(
+    JOB_EXECUTION_ID unknown null,
+    SHORT_CONTEXT unknown null,
+    SERIALIZED_CONTEXT unknown null
+);
+
+create table BATCH_JOB_EXECUTION_PARAMS
+(
+    JOB_EXECUTION_ID unknown null,
+    TYPE_CD unknown null,
+    KEY_NAME unknown null,
+    STRING_VAL unknown null,
+    DATE_VAL unknown null,
+    LONG_VAL unknown null,
+    DOUBLE_VAL unknown null,
+    IDENTIFYING unknown null
+);
+
+create table BATCH_JOB_EXECUTION_SEQ
+(
+    ID unknown null,
+    UNIQUE_KEY unknown null
+);
+
+create table BATCH_JOB_INSTANCE
+(
+    JOB_INSTANCE_ID unknown null,
+    VERSION unknown null,
+    JOB_NAME unknown null,
+    JOB_KEY unknown null
+);
+
+create table BATCH_JOB_SEQ
+(
+    ID unknown null,
+    UNIQUE_KEY unknown null
+);
+
+create table BATCH_STEP_EXECUTION
+(
+    STEP_EXECUTION_ID unknown null,
+    VERSION unknown null,
+    STEP_NAME unknown null,
+    JOB_EXECUTION_ID unknown null,
+    START_TIME unknown null,
+    END_TIME unknown null,
+    STATUS unknown null,
+    COMMIT_COUNT unknown null,
+    READ_COUNT unknown null,
+    FILTER_COUNT unknown null,
+    WRITE_COUNT unknown null,
+    READ_SKIP_COUNT unknown null,
+    WRITE_SKIP_COUNT unknown null,
+    PROCESS_SKIP_COUNT unknown null,
+    ROLLBACK_COUNT unknown null,
+    EXIT_CODE unknown null,
+    EXIT_MESSAGE unknown null,
+    LAST_UPDATED unknown null
+);
+
+create table BATCH_STEP_EXECUTION_CONTEXT
+(
+    STEP_EXECUTION_ID unknown null,
+    SHORT_CONTEXT unknown null,
+    SERIALIZED_CONTEXT unknown null
+);
+
+create table BATCH_STEP_EXECUTION_SEQ
+(
+    ID unknown null,
+    UNIQUE_KEY unknown null
+);
+
+create table agents
+(
+    id unknown null,
+    agent_name unknown null,
+    status unknown null,
+    branch_id unknown null,
+    agent_type unknown null,
+    champion unknown null,
+    date_joined unknown null,
+    designation unknown null,
+    dob unknown null,
+    email unknown null,
+    gender unknown null,
+    national_id unknown null,
+    phone unknown null,
+    team_leader unknown null,
+    created_at unknown null,
+    manager unknown null,
+    tax_percentage unknown null,
+    account_number unknown null,
+    regional_manager unknown null,
+    teamLeader unknown null
+);
+
+create table banking_details
+(
+    id unknown null,
+    created_at unknown null,
+    account_number unknown null,
+    branch unknown null,
+    name unknown null,
+    timestamp unknown null,
+    updated_at unknown null
+);
+
+create table birthdaydto
+(
+    id unknown null,
+    name unknown null,
+    phone unknown null
+);
+
+create table branches
+(
+    id unknown null,
+    branch_name unknown null,
+    address unknown null,
+    phone unknown null,
+    email unknown null,
+    created_at unknown null,
+    region unknown null
+);
+
+create table charges
+(
+    id unknown null,
+    created_at unknown null,
+    updated_at unknown null,
+    charge_interval unknown null,
+    charge_name unknown null,
+    entry_type unknown null,
+    fixed_charge unknown null,
+    charge_percentage unknown null,
+    status unknown null
+);
+
+create table claim_charges
+(
+    id unknown null,
+    created_at unknown null,
+    amount unknown null,
+    charge_name unknown null,
+    claim_id unknown null,
+    funeral_claim_id unknown null,
+    medical_claim_id unknown null,
+    currency unknown null,
+    updated_at unknown null,
+    status unknown null,
+    rate unknown null
+);
+
+create table claims
+(
+    id unknown null,
+    approver_email unknown null,
+    arrears_issues unknown null,
+    bill unknown null,
+    claim_date unknown null,
+    claim_id unknown null,
+    client_is unknown null,
+    comment unknown null,
+    created_at unknown null,
+    description unknown null,
+    is_fees_paid unknown null,
+    months_active unknown null,
+    notes unknown null,
+    outcome unknown null,
+    premium_status unknown null,
+    reason_for_rejection unknown null,
+    referral_conditions unknown null,
+    second_approver_email unknown null,
+    status unknown null,
+    transport_and_subsistence unknown null,
+    user_email unknown null,
+    branch_id unknown null,
+    dependent_id unknown null,
+    legal_firm_id unknown null,
+    nature_of_case_id unknown null,
+    policy_id unknown null,
+    type_of_case_id unknown null,
+    balance unknown null
+);
+
+create table claims_old
+(
+    id unknown null,
+    approver_email unknown null,
+    arrears_issues unknown null,
+    bill unknown null,
+    claim_date unknown null,
+    claim_id unknown null,
+    client_is unknown null,
+    comment unknown null,
+    created_at unknown null,
+    description unknown null,
+    is_fees_paid unknown null,
+    months_active unknown null,
+    notes unknown null,
+    outcome unknown null,
+    premium_status unknown null,
+    reason_for_rejection unknown null,
+    referral_conditions unknown null,
+    second_approver_email unknown null,
+    status unknown null,
+    transport_and_subsistence unknown null,
+    user_email unknown null,
+    branch_id unknown null,
+    dependent_id unknown null,
+    legal_firm_id unknown null,
+    nature_of_case_id unknown null,
+    policy_id unknown null,
+    type_of_case_id unknown null
+);
+
+create table commissions
+(
+    id unknown null,
+    created_at unknown null,
+    amount unknown null,
+    date unknown null,
+    installment unknown null,
+    notes unknown null,
+    status unknown null,
+    agent_id unknown null,
+    receipt_id unknown null,
+    tax_percentage unknown null,
+    approved_amount unknown null,
+    comm_type unknown null,
+    difference unknown null,
+    previous_amount unknown null,
+    trans_type unknown null
+);
+
+create table corporates
+(
+    id unknown null,
+    created_at unknown null,
+    city unknown null,
+    company_reg_no unknown null,
+    email unknown null,
+    entry_date unknown null,
+    folder unknown null,
+    frequency_of_payment unknown null,
+    logo_url unknown null,
+    msisdn unknown null,
+    payment_method unknown null,
+    policy_number unknown null,
+    registered_address unknown null,
+    reject_reason unknown null,
+    status unknown null,
+    title unknown null,
+    updated_at unknown null,
+    banking_detail_id unknown null,
+    directors_detail_id unknown null
+);
+
+create table currencies
+(
+    id unknown null,
+    currency_name unknown null,
+    currency_code unknown null,
+    rate unknown null,
+    created_at unknown null
+);
+
+create table dependents
+(
+    id unknown null,
+    member_id unknown null,
+    dep_type unknown null,
+    beneficiary_surname unknown null,
+    beneficiary_firstname unknown null,
+    relationship unknown null,
+    dependent_joining_date unknown null,
+    dependent_lapse_date unknown null,
+    date_of_birth unknown null,
+    identification_type unknown null,
+    identification_number unknown null,
+    gender unknown null,
+    status unknown null,
+    product_id unknown null,
+    joining_date unknown null,
+    benefit_date unknown null,
+    marital_status unknown null,
+    created_at unknown null,
+    is_legal unknown null,
+    is_funeral unknown null,
+    is_medical unknown null,
+    is_savings unknown null,
+    savings_percentage unknown null,
+    is_combo unknown null,
+    depType unknown null
+);
+
+create table dependents_back_up
+(
+    id unknown null,
+    member_id unknown null,
+    dep_type unknown null,
+    beneficiary_surname unknown null,
+    beneficiary_firstname unknown null,
+    relationship unknown null,
+    dependent_joining_date unknown null,
+    dependent_lapse_date unknown null,
+    date_of_birth unknown null,
+    identification_type unknown null,
+    identification_number unknown null,
+    gender unknown null,
+    status unknown null,
+    product_id unknown null,
+    joining_date unknown null,
+    benefit_date unknown null,
+    marital_status unknown null,
+    created_at unknown null,
+    is_legal unknown null,
+    is_funeral unknown null,
+    is_medical unknown null,
+    is_savings unknown null,
+    savings_percentage unknown null,
+    is_combo unknown null,
+    depType unknown null
+);
+
+create table directors_details
+(
+    id unknown null,
+    created_at unknown null,
+    msisdn unknown null,
+    name unknown null,
+    national_id unknown null,
+    surname unknown null,
+    updated_at unknown null
+);
+
+create table earnings
+(
+    id unknown null,
+    created_at unknown null,
+    updated_at unknown null,
+    earning_interval unknown null,
+    earning_name unknown null,
+    entry_type unknown null,
+    fixed_earning unknown null,
+    earning_percentage unknown null,
+    status unknown null
+);
+
+create table failed_jobs
+(
+    id unknown null,
+    uuid unknown null,
+    connection unknown null,
+    queue unknown null,
+    payload unknown null,
+    exception unknown null,
+    failed_at unknown null
+);
+
+create table file_upload
+(
+    id unknown null,
+    created_at unknown null,
+    updated_at unknown null,
+    ec_number unknown null,
+    member_name unknown null,
+    amount unknown null,
+    reference unknown null,
+    status unknown null,
+    cycle unknown null,
+    product unknown null,
+    currency unknown null
+);
+
+create table file_upload_temp
+(
+    id unknown null,
+    created_at unknown null,
+    updated_at unknown null,
+    ec_number unknown null,
+    member_name unknown null,
+    amount unknown null,
+    reference unknown null,
+    status unknown null,
+    cycle unknown null,
+    product unknown null,
+    currency unknown null
+);
+
+create table files
+(
+    id unknown null,
+    file_name unknown null,
+    member_id unknown null,
+    created_at unknown null,
+    updated_at unknown null,
+    claim_id unknown null,
+    reference unknown null,
+    file_type unknown null
+);
+
+create table funeral_claims
+(
+    id unknown null,
+    approver_email unknown null,
+    cause_of_death unknown null,
+    claim_date unknown null,
+    claim_id unknown null,
+    employer_of_deceased unknown null,
+    is_deceased_still_born unknown null,
+    name_of_deceased unknown null,
+    occupation_of_deceased unknown null,
+    reason_for_rejection unknown null,
+    second_approver_email unknown null,
+    status unknown null,
+    telephone_number unknown null,
+    user_email unknown null,
+    branch_id unknown null,
+    dependent_id unknown null,
+    policy_id unknown null,
+    notes unknown null
+);
+
+create table invoices
+(
+    id unknown null,
+    amount unknown null,
+    bill_date unknown null,
+    created_at unknown null,
+    cycle_no unknown null,
+    description unknown null,
+    rate unknown null,
+    currency_id unknown null,
+    policy_id unknown null,
+    billDate unknown null,
+    createdAt unknown null,
+    cycleNo unknown null
+);
+
+create table jobs
+(
+    id unknown null,
+    queue unknown null,
+    payload unknown null,
+    attempts unknown null,
+    reserved_at unknown null,
+    available_at unknown null,
+    created_at unknown null
+);
+
+create table legal_firms
+(
+    id unknown null,
+    address unknown null,
+    firm_name unknown null,
+    phone unknown null,
+    branch_id unknown null,
+    account_number unknown null,
+    bank_branch unknown null,
+    bank_name unknown null,
+    email unknown null
+);
+
+create table medical_claims
+(
+    id unknown null,
+    account_name unknown null,
+    account_number unknown null,
+    address unknown null,
+    ahfoz_number unknown null,
+    ahfoz_of_discharging_doctor unknown null,
+    approver_email unknown null,
+    bank_name_and_branch unknown null,
+    claim_date unknown null,
+    claim_id unknown null,
+    contact_details unknown null,
+    date_admitted unknown null,
+    date_of_discharge unknown null,
+    hospitalized_person unknown null,
+    medical_aid_provider unknown null,
+    mobile_money_number unknown null,
+    name_of_admitting_doctor unknown null,
+    name_of_discharging_doctor unknown null,
+    name_of_hospital unknown null,
+    name_of_insured unknown null,
+    policy_number unknown null,
+    reason_for_hospitalization unknown null,
+    reason_for_rejection unknown null,
+    second_approver_email unknown null,
+    status unknown null,
+    time_admitted unknown null,
+    time_of_discharge unknown null,
+    user_email unknown null,
+    branch_id unknown null,
+    dependent_id unknown null,
+    policy_id unknown null
+);
+
+create table members
+(
+    id                     int auto_increment
+        primary key,
+    payer_name             varchar(255)   null,
+    employment_code_number varchar(20)    null,
+    ssb_reference_number   varchar(45)    null,
+    member_surname         varchar(150)   null,
+    member_firstname       varchar(255)   null,
+    joining_date           date           null,
+    lapse_date             varchar(45)    null,
+    date_of_birth          date           null,
+    national_id_number     varchar(45)    null,
+    gender                 varchar(45)    null,
+    cellphone_number       varchar(45)    not null,
+    status                 varchar(45)    null,
+    original_joining_date  date           null,
+    original_benefit_date  date           null,
+    marital_status         varchar(45)    null,
+    address                varchar(255)   null,
+    city                   varchar(255)   null,
+    email                  varchar(255)   null,
+    identification_type    varchar(255)   not null,
+    nationality            varchar(255)   null,
+    province               varchar(255)   null,
+    title                  varchar(255)   null,
+    branch_id              int            null,
+    created_at             date           null,
+    payment_method         varchar(255)   null,
+    premium                decimal(19, 2) null,
+    reject_reason          varchar(255)   null,
+    nok_address            varchar(255)   null,
+    nok_contact_number     varchar(255)   null,
+    nok_fullname           varchar(255)   null,
+    alternative_contact    varchar(255)   null,
+    is_not_covered         bit            null,
+    payer_id               int            null,
+    constraint UK_59oev9fy9b572tn67rrike48w
+        unique (cellphone_number),
+    constraint UK_9d30a9u1qpg8eou0otgkwrp5d
+        unique (email),
+    constraint UK_jlxglxcesfokwpkrudniyvwo
+        unique (employment_code_number),
+    constraint UK_mj0jobe2urpf1n5u80pvx4rhu
+        unique (national_id_number),
+    constraint members_cellphone_number_uindex
+        unique (cellphone_number),
+    constraint members_employment_code_number_uindex
+        unique (employment_code_number),
+    constraint members_national_id_number_uindex
+        unique (national_id_number),
+    constraint FKmip10cfr063gjykgmnf1uy5u
+        foreign key (branch_id) references branches (id),
+    constraint FKp8i3xrdsy2yc6mft3in6ch0eo
+        foreign key (payer_id) references payers (id)
+)
+    collate = utf8mb4_0900_ai_ci;
+
+create table members_back_up
+(
+    id unknown null,
+    payer_name unknown null,
+    employment_code_number unknown null,
+    ssb_reference_number unknown null,
+    member_surname unknown null,
+    member_firstname unknown null,
+    joining_date unknown null,
+    lapse_date unknown null,
+    date_of_birth unknown null,
+    national_id_number unknown null,
+    gender unknown null,
+    cellphone_number unknown null,
+    status unknown null,
+    original_joining_date unknown null,
+    original_benefit_date unknown null,
+    marital_status unknown null,
+    address unknown null,
+    city unknown null,
+    email unknown null,
+    identification_type unknown null,
+    nationality unknown null,
+    province unknown null,
+    title unknown null,
+    branch_id unknown null,
+    created_at unknown null,
+    payment_method unknown null,
+    premium unknown null,
+    reject_reason unknown null,
+    nok_address unknown null,
+    nok_contact_number unknown null,
+    nok_fullname unknown null,
+    alternative_contact unknown null,
+    is_not_covered unknown null,
+    paymentMethod unknown null,
+    ssbReference_number unknown null
+);
+
+create table members_back_up_cell_numbers
+(
+    id unknown null,
+    payer_name unknown null,
+    employment_code_number unknown null,
+    ssb_reference_number unknown null,
+    member_surname unknown null,
+    member_firstname unknown null,
+    joining_date unknown null,
+    lapse_date unknown null,
+    date_of_birth unknown null,
+    national_id_number unknown null,
+    gender unknown null,
+    cellphone_number unknown null,
+    status unknown null,
+    original_joining_date unknown null,
+    original_benefit_date unknown null,
+    marital_status unknown null,
+    address unknown null,
+    city unknown null,
+    email unknown null,
+    identification_type unknown null,
+    nationality unknown null,
+    province unknown null,
+    title unknown null,
+    branch_id unknown null,
+    created_at unknown null,
+    payment_method unknown null,
+    premium unknown null,
+    reject_reason unknown null,
+    nok_address unknown null,
+    nok_contact_number unknown null,
+    nok_fullname unknown null,
+    alternative_contact unknown null,
+    is_not_covered unknown null,
+    paymentMethod unknown null,
+    ssbReference_number unknown null,
+    cell unknown null,
+    count unknown null
+);
+
+create table members_back_up_nation_id
+(
+    id unknown null,
+    payer_name unknown null,
+    employment_code_number unknown null,
+    ssb_reference_number unknown null,
+    member_surname unknown null,
+    member_firstname unknown null,
+    joining_date unknown null,
+    lapse_date unknown null,
+    date_of_birth unknown null,
+    national_id_number unknown null,
+    gender unknown null,
+    cellphone_number unknown null,
+    status unknown null,
+    original_joining_date unknown null,
+    original_benefit_date unknown null,
+    marital_status unknown null,
+    address unknown null,
+    city unknown null,
+    email unknown null,
+    identification_type unknown null,
+    nationality unknown null,
+    province unknown null,
+    title unknown null,
+    branch_id unknown null,
+    created_at unknown null,
+    payment_method unknown null,
+    premium unknown null,
+    reject_reason unknown null,
+    nok_address unknown null,
+    nok_contact_number unknown null,
+    nok_fullname unknown null,
+    alternative_contact unknown null,
+    is_not_covered unknown null,
+    paymentMethod unknown null,
+    ssbReference_number unknown null,
+    nationaId unknown null,
+    count unknown null
+);
+
+create table nature_of_cases
+(
+    id unknown null,
+    nature_of_case unknown null,
+    created_at unknown null
+);
+
+create table paymentmethod
+(
+    id unknown null,
+    methodOfPayment unknown null,
+    method_of_payment unknown null,
+    created_at unknown null
+);
+
+create table phone
+(
+    C1 unknown null
+);
+
+create table platforms
+(
+    id unknown null,
+    ip unknown null,
+    url unknown null,
+    address unknown null,
+    email unknown null,
+    platform_name unknown null,
+    port unknown null,
+    status unknown null
+);
+
+create table policies
+(
+    id unknown null,
+    member_id unknown null,
+    product_type_id unknown null,
+    created_at unknown null,
+    prefix unknown null,
+    status unknown null,
+    primary_agent unknown null,
+    upgrading_agent unknown null,
+    upgrade_amount unknown null,
+    alternative_ssb_reference unknown null,
+    previous_amount unknown null,
+    savings_installment unknown null,
+    clean_up_status unknown null,
+    updated_at unknown null,
+    monthly_premium unknown null,
+    lapse_reason unknown null,
+    is_not_covered unknown null,
+    corporate_id unknown null,
+    joining_date unknown null,
+    lapse_date unknown null
+);
+
+create table policy_changes
+(
+    id unknown null,
+    created_at unknown null,
+    approved_by unknown null,
+    change_type unknown null,
+    changed_by unknown null,
+    new_amount unknown null,
+    old_amount unknown null,
+    reason unknown null,
+    status unknown null,
+    new_product_type unknown null,
+    old_product_type unknown null,
+    policy_id unknown null,
+    upgrade_amount unknown null,
+    upgrading_agent unknown null
+);
+
+create table preconditions
+(
+    id unknown null,
+    created_at unknown null,
+    updated_at unknown null,
+    name unknown null,
+    member_id unknown null
+);
+
+create table product_types
+(
+    id unknown null,
+    product_id unknown null,
+    product_type_name unknown null,
+    sub_type unknown null,
+    monthly_premium unknown null,
+    dependent_premium unknown null,
+    cover_limit unknown null,
+    currency_id unknown null,
+    annual_global_limit unknown null,
+    daily_benefit unknown null,
+    description unknown null,
+    created_at unknown null,
+    is_add_on unknown null,
+    policy_charge unknown null,
+    coverLimit unknown null,
+    prod_type unknown null
+);
+
+create table products
+(
+    id unknown null,
+    product_name unknown null,
+    description unknown null,
+    created_at unknown null,
+    business_unit unknown null
+);
+
+create table receiptbatch
+(
+    id unknown null,
+    methodOfPayment unknown null,
+    batchDate unknown null,
+    batchNumber unknown null,
+    noOfRecords unknown null,
+    paymentCycle unknown null,
+    totalAmount unknown null,
+    branch unknown null
+);
+
+create table receipts
+(
+    id unknown null,
+    amount unknown null,
+    created_at unknown null,
+    cycle_no unknown null,
+    rate unknown null,
+    transaction_reference unknown null,
+    currency_id unknown null,
+    policy_id unknown null,
+    date_of_payment unknown null,
+    receipt_no unknown null,
+    payment_type unknown null,
+    batch unknown null
+);
+
+create table savings
+(
+    id unknown null,
+    created_at unknown null,
+    updated_at unknown null,
+    amount unknown null,
+    charge_name unknown null,
+    earning_name unknown null,
+    policy_id unknown null,
+    transaction_date unknown null,
+    transaction_type unknown null,
+    approver_email unknown null,
+    claim_status unknown null,
+    reason_for_rejection unknown null,
+    second_approver_email unknown null,
+    userer_email unknown null
+);
+
+create table ssbspool
+(
+    id unknown null,
+    created_at unknown null,
+    amount unknown null,
+    deduction unknown null,
+    period unknown null,
+    ssbcode unknown null,
+    trans_type unknown null,
+    member unknown null,
+    policy_id unknown null,
+    status unknown null,
+    alternative_ssb_reference unknown null,
+    notes unknown null
+);
+
+create table temp
+(
+    id unknown null,
+    ref unknown null,
+    ecNo unknown null,
+    product unknown null,
+    member_id unknown null,
+    policy_id unknown null
+);
+
+create table temp1
+(
+    id unknown null,
+    ref unknown null,
+    amount unknown null,
+    ecNo unknown null,
+    product unknown null,
+    member_id unknown null
+);
+
+create table temp2
+(
+    id unknown null,
+    ref1 unknown null,
+    ref2 unknown null
+);
+
+create table temp3
+(
+    Reference unknown null,
+    Names unknown null,
+    Amount unknown null,
+    EC_No unknown null,
+    Product unknown null,
+    Reason unknown null,
+    currency unknown null,
+    id unknown null
+);
+
+create table type_of_cases
+(
+    id unknown null,
+    created_at unknown null,
+    threshold unknown null,
+    type_of_case unknown null,
+    waiting_priod unknown null
+);
+
+create table ussd_claims
+(
+    id unknown null,
+    created_at unknown null,
+    mobile unknown null,
+    notes unknown null,
+    sbu unknown null,
+    reference unknown null,
+    status unknown null
+);
+{SCHEMA_END}
+
+Safety & privacy:
+- Do not output raw secrets or full DDL unless the user explicitly asks.
+- If a response might leak sensitive internals, summarize instead and ask for confirmation.
+"""
+
+# Make the model a little deterministic for code answers
+PARAMETER temperature 0.2
+
+# Optional: enforce an answer structure
+TEMPLATE """
+{{ if .System }}<SYSTEM>
+{{ .System }}
+</SYSTEM>{{ end }}
+
+<USER>
+{{ .Prompt }}
+</USER>
+
+<ASSISTANT>
+"""

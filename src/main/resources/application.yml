@@ -1,0 +1,46 @@
+spring:
+  application:
+    name: rag-demo
+  datasource:
+    type: com.zaxxer.hikari.HikariDataSource
+    url: "jdbc:mysql://167.86.86.168:3306/lm_test?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Africa/Harare"
+    username: 'admin'
+    password: 'GknotFl@m3s2'
+    driverClassName: com.mysql.cj.jdbc.Driver
+  jpa:
+    database-platform: org.hibernate.dialect.MySQLDialect
+    database: MYSQL
+    show-sql: true
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+
+  ai:
+    ollama:
+      chat:
+        options:
+          model: llama3.2:latest
+
+      embedding:
+        enabled: true
+        options:
+          model: llama3.2:latest
+
+soap:
+  blocklist:
+    # WSDL-based invocation settings
+    wsdl: https://esbcedar.vodacom.co.za/services/BlockList/v1?wsdl
+    # Override if WSDL endpoint differs (defaults to WSDL URL without ?wsdl)
+    endpoint: https://esbcedar.vodacom.co.za/services/BlockList/v1
+    # Optional SOAPAction header value; leave blank if not required by the service
+    action: ""
+    # These must match the WSDL service and port QNames (update accordingly)
+    service-namespace: http://tempuri.org/
+    service-name: BlocklistService
+    port-name: BlocklistPort
+    # Basic Auth credentials (HTTPS)
+    username: svc_cvm_bss_qa_vodacom
+    password: Weblogic#vc2025
+    # Timeouts (ms)
+    connect-timeout-ms: 10000
+    read-timeout-ms: 30000
