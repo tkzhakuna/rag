@@ -10,7 +10,6 @@ import jakarta.xml.ws.Dispatch;
 import jakarta.xml.ws.Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.xml.namespace.QName;
@@ -29,55 +28,43 @@ public class BlocklistWsdlClient {
 
     private static final Logger log = LoggerFactory.getLogger(BlocklistWsdlClient.class);
 
+    private static final String SERVICE_NAMESPACE = "http://tempuri.org/";
+    private static final String SERVICE_NAME = "BlocklistService";
+    private static final String PORT_NAME = "BlocklistPort";
+    private static final String SOAP_ACTION = ""; // none
+    private static final long CONNECT_TIMEOUT_MS = 10_000L;
+    private static final long READ_TIMEOUT_MS = 30_000L;
+
     private final String wsdlUrl;
-    private final String serviceNamespace;
-    private final String serviceName;
-    private final String portName;
     private final String endpointOverride;
-    private final String soapAction;
     private final String username;
     private final String password;
-    private final long connectTimeoutMs;
-    private final long readTimeoutMs;
 
     public BlocklistWsdlClient(
-            @Value("${soap.blocklist.wsdl:http://localhost:8080/services/Blocklist?wsdl}") String wsdlUrl,
-            @Value("${soap.blocklist.service-namespace:http://tempuri.org/}") String serviceNamespace,
-            @Value("${soap.blocklist.service-name:BlocklistService}") String serviceName,
-            @Value("${soap.blocklist.port-name:BlocklistPort}") String portName,
-            @Value("${soap.blocklist.endpoint:}") String endpointOverride,
-            @Value("${soap.blocklist.action:}") String soapAction,
-            @Value("${soap.blocklist.username:}") String username,
-            @Value("${soap.blocklist.password:}") String password,
-            @Value("${soap.blocklist.connect-timeout-ms:10000}") long connectTimeoutMs,
-            @Value("${soap.blocklist.read-timeout-ms:30000}") long readTimeoutMs
+            @org.springframework.beans.factory.annotation.Value("${soap.blocklist.wsdl:http://localhost:8080/services/Blocklist?wsdl}") String wsdlUrl,
+            @org.springframework.beans.factory.annotation.Value("${soap.blocklist.username:}") String username,
+            @org.springframework.beans.factory.annotation.Value("${soap.blocklist.password:}") String password
     ) {
         this.wsdlUrl = wsdlUrl;
-        this.serviceNamespace = serviceNamespace;
-        this.serviceName = serviceName;
-        this.portName = portName;
-        if ((endpointOverride == null || endpointOverride.isBlank()) && wsdlUrl != null && wsdlUrl.contains("?wsdl")) {
+        if (wsdlUrl != null && wsdlUrl.contains("?wsdl")) {
             this.endpointOverride = wsdlUrl.substring(0, wsdlUrl.indexOf("?wsdl"));
         } else {
-            this.endpointOverride = endpointOverride == null ? "" : endpointOverride;
+            this.endpointOverride = "";
         }
-        this.soapAction = soapAction == null ? "" : soapAction;
         this.username = username;
         this.password = password;
-        this.connectTimeoutMs = connectTimeoutMs;
-        this.readTimeoutMs = readTimeoutMs;
     }
 
     public String invoke(SOAPMessage requestMessage) throws Exception {
-        Service service = Service.create(new URL(wsdlUrl), new QName(serviceNamespace, serviceName));
-        Dispatch<SOAPMessage> dispatch = service.createDispatch(new QName(serviceNamespace, portName), SOAPMessage.class, Service.Mode.MESSAGE);
+        Service service = Service.create(new URL(wsdlUrl), new QName(SERVICE_NAMESPACE, SERVICE_NAME));
+        Dispatch<SOAPMessage> dispatch = service.createDispatch(new QName(SERVICE_NAMESPACE, PORT_NAME), SOAPMessage.class, Service.Mode.MESSAGE);
 
         if (!endpointOverride.isBlank()) {
             ((BindingProvider) dispatch).getRequestContext().put(BindingProvider.ENDPOINT_ADDRESS_PROPERTY, endpointOverride);
         }
-        if (!soapAction.isBlank()) {
+        if (!SOAP_ACTION.isBlank()) {
             ((BindingProvider) dispatch).getRequestContext().put(BindingProvider.SOAPACTION_USE_PROPERTY, Boolean.TRUE);
-            ((BindingProvider) dispatch).getRequestContext().put(BindingProvider.SOAPACTION_URI_PROPERTY, soapAction);
+            ((BindingProvider) dispatch).getRequestContext().put(BindingProvider.SOAPACTION_URI_PROPERTY, SOAP_ACTION);
         }
         if (username != null && !username.isBlank()) {
             ((BindingProvider) dispatch).getRequestContext().put(BindingProvider.USERNAME_PROPERTY, username);
@@ -85,8 +72,8 @@ public class BlocklistWsdlClient {
         if (password != null && !password.isBlank()) {
             ((BindingProvider) dispatch).getRequestContext().put(BindingProvider.PASSWORD_PROPERTY, password);
         }
-        ((BindingProvider) dispatch).getRequestContext().put("jakarta.xml.ws.client.connectionTimeout", String.valueOf(connectTimeoutMs));
-        ((BindingProvider) dispatch).getRequestContext().put("jakarta.xml.ws.client.receiveTimeout", String.valueOf(readTimeoutMs));
+        ((BindingProvider) dispatch).getRequestContext().put("jakarta.xml.ws.client.connectionTimeout", String.valueOf(CONNECT_TIMEOUT_MS));
+        ((BindingProvider) dispatch).getRequestContext().put("jakarta.xml.ws.client.receiveTimeout", String.valueOf(READ_TIMEOUT_MS));
 
         SOAPMessage response = dispatch.invoke(requestMessage);
         return soapToString(response);
@@ -99,15 +86,15 @@ public class BlocklistWsdlClient {
     }
 
     public String invokeXml(String xmlEnvelope) throws Exception {
-        Service service = Service.create(new URL(wsdlUrl), new QName(serviceNamespace, serviceName));
-        Dispatch<Source> dispatch = service.createDispatch(new QName(serviceNamespace, portName), Source.class, Service.Mode.MESSAGE);
+        Service service = Service.create(new URL(wsdlUrl), new QName(SERVICE_NAMESPACE, SERVICE_NAME));
+        Dispatch<Source> dispatch = service.createDispatch(new QName(SERVICE_NAMESPACE, PORT_NAME), Source.class, Service.Mode.MESSAGE);
 
         if (!endpointOverride.isBlank()) {
             ((BindingProvider) dispatch).getRequestContext().put(BindingProvider.ENDPOINT_ADDRESS_PROPERTY, endpointOverride);
         }
-        if (!soapAction.isBlank()) {
+        if (!SOAP_ACTION.isBlank()) {
             ((BindingProvider) dispatch).getRequestContext().put(BindingProvider.SOAPACTION_USE_PROPERTY, Boolean.TRUE);
-            ((BindingProvider) dispatch).getRequestContext().put(BindingProvider.SOAPACTION_URI_PROPERTY, soapAction);
+            ((BindingProvider) dispatch).getRequestContext().put(BindingProvider.SOAPACTION_URI_PROPERTY, SOAP_ACTION);
         }
         if (username != null && !username.isBlank()) {
             ((BindingProvider) dispatch).getRequestContext().put(BindingProvider.USERNAME_PROPERTY, username);
@@ -115,8 +102,8 @@ public class BlocklistWsdlClient {
         if (password != null && !password.isBlank()) {
             ((BindingProvider) dispatch).getRequestContext().put(BindingProvider.PASSWORD_PROPERTY, password);
         }
-        ((BindingProvider) dispatch).getRequestContext().put("jakarta.xml.ws.client.connectionTimeout", String.valueOf(connectTimeoutMs));
-        ((BindingProvider) dispatch).getRequestContext().put("jakarta.xml.ws.client.receiveTimeout", String.valueOf(readTimeoutMs));
+        ((BindingProvider) dispatch).getRequestContext().put("jakarta.xml.ws.client.connectionTimeout", String.valueOf(CONNECT_TIMEOUT_MS));
+        ((BindingProvider) dispatch).getRequestContext().put("jakarta.xml.ws.client.receiveTimeout", String.valueOf(READ_TIMEOUT_MS));
 
         Source req = new StreamSource(new ByteArrayInputStream(xmlEnvelope.getBytes(StandardCharsets.UTF_8)));
         Source resp = dispatch.invoke(req);
