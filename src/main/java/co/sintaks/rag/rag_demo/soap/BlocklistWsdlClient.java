@@ -22,6 +22,12 @@ import javax.xml.transform.Transformer;
 import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.stream.StreamResult;
 import javax.xml.transform.stream.StreamSource;
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
+import java.security.SecureRandom;
+import java.security.cert.X509Certificate;
 
 @Component
 public class BlocklistWsdlClient {
@@ -39,11 +45,13 @@ public class BlocklistWsdlClient {
     private final String endpointOverride;
     private final String username;
     private final String password;
+    private final boolean insecureSsl;
 
     public BlocklistWsdlClient(
             @org.springframework.beans.factory.annotation.Value("${soap.blocklist.wsdl:http://localhost:8080/services/Blocklist?wsdl}") String wsdlUrl,
             @org.springframework.beans.factory.annotation.Value("${soap.blocklist.username:}") String username,
-            @org.springframework.beans.factory.annotation.Value("${soap.blocklist.password:}") String password
+            @org.springframework.beans.factory.annotation.Value("${soap.blocklist.password:}") String password,
+            @org.springframework.beans.factory.annotation.Value("${soap.blocklist.insecure-ssl:false}") boolean insecureSsl
     ) {
         this.wsdlUrl = wsdlUrl;
         if (wsdlUrl != null && wsdlUrl.contains("?wsdl")) {
@@ -53,6 +61,16 @@ public class BlocklistWsdlClient {
         }
         this.username = username;
         this.password = password;
+        this.insecureSsl = insecureSsl;
+
+        if (this.insecureSsl) {
+            try {
+                installInsecureSsl();
+                log.warn("SSL certificate and hostname verification are DISABLED for Blocklist SOAP client.");
+            } catch (Exception e) {
+                log.warn("Failed to install insecure SSL context; proceeding with default SSL.", e);
+            }
+        }
     }
 
     public String invoke(SOAPMessage requestMessage) throws Exception {
@@ -157,5 +175,19 @@ public class BlocklistWsdlClient {
 
     public static SOAPBody body(SOAPMessage message) throws Exception {
         return message.getSOAPBody();
+    }
+
+    private static void installInsecureSsl() throws Exception {
+        TrustManager[] trustAllCerts = new TrustManager[]{
+                new X509TrustManager() {
+                    public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
+                    public void checkClientTrusted(X509Certificate[] certs, String authType) { }
+                    public void checkServerTrusted(X509Certificate[] certs, String authType) { }
+                }
+        };
+        SSLContext sc = SSLContext.getInstance("TLS");
+        sc.init(null, trustAllCerts, new SecureRandom());
+        HttpsURLConnection.setDefaultSSLSocketFactory(sc.getSocketFactory());
+        HttpsURLConnection.setDefaultHostnameVerifier((hostname, session) -> true);
     }
 }

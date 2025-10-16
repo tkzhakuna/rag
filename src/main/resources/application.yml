@@ -31,3 +31,5 @@ soap:
     wsdl: https://esbcedar.vodacom.co.za/services/BlockList/v1?wsdl
     username: svc_cvm_bss_qa_vodacom
     password: Weblogic#vc2025
+    # Set to true to ignore SSL certificate and hostname verification (use only in non-prod)
+    insecure-ssl: false
